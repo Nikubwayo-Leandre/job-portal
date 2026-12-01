@@ -6,8 +6,27 @@ require('dotenv').config();
 
 const app = express();
 
+// --- CORS CONFIGURATION FOR VERCEL ---
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://your-vercel-url.vercel.app' // <-- 🚨 REPLACE THIS WITH YOUR ACTUAL VERCEL URL (No trailing slash)
+];
+
+app.use(cors({
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps, curl, or Postman)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.indexOf(origin) === -1) {
+      const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+      return callback(new Error(msg), false);
+    }
+    return callback(null, true);
+  },
+  credentials: true
+}));
+
 // Middleware
-app.use(cors());
 app.use(express.json());
 
 // Make the uploads folder publicly accessible
@@ -20,6 +39,7 @@ mongoose.connect(process.env.MONGO_URI)
 
 // --- ROUTES ---
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/users', require('./routes/users'));
 app.use('/api/jobs', require('./routes/jobs'));
 app.use('/api/applications', require('./routes/applications'));
 
@@ -27,11 +47,7 @@ app.use('/api/applications', require('./routes/applications'));
 app.get('/', (req, res) => {
   res.send('Job Portal API is running!');
 });
-// (Find this section and add the users line)
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/users', require('./routes/users')); // <-- ADD THIS
-app.use('/api/jobs', require('./routes/jobs'));
-app.use('/api/applications', require('./routes/applications'));
+
 // Start Server
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
