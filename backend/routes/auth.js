@@ -10,7 +10,7 @@ const router = express.Router();
 // RATE LIMITER: Temporarily increased to 100 for live testing
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, 
-  max: 100, // <--- CHANGED TO 100 FOR TESTING
+  max: 5, // <--- CHANGED TO 100 FOR TESTING
   message: { error: 'Too many attempts. Please try again after 15 minutes.' }
 });
 
