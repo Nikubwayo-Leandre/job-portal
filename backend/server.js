@@ -9,7 +9,8 @@ const app = express();
 // --- CORS CONFIGURATION FOR VERCEL ---
 const allowedOrigins = [
   'http://localhost:5173',
-  'https://job-portal-leandre7.vercel.app' // <-- Your actual Vercel URL
+  'https://job-portal-leandre7.vercel.app',
+  'https://job-portal-nine-ivory.vercel.app' // <-- Your NEW Vercel URL
 ];
 
 app.use(cors({
@@ -17,8 +18,9 @@ app.use(cors({
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
     
+    // Check if the origin is in our allowed list
     if (allowedOrigins.indexOf(origin) === -1) {
-      console.log("❌ CORS Blocked Origin:", origin); // Helps debug in Render logs
+      console.log("❌ CORS Blocked Origin:", origin); 
       const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
       return callback(new Error(msg), false);
     }
@@ -30,7 +32,7 @@ app.use(cors({
 // Middleware
 app.use(express.json());
 
-// Make the uploads folder publicly accessible
+// Make the uploads folder publicly accessible (Just in case)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Connect to MongoDB
