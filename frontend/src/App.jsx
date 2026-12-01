@@ -4,9 +4,8 @@ import { useContext } from 'react';
 import { Toaster } from 'react-hot-toast';
 import axios from 'axios';
 
-// Set the global base URL for Axios.
-// If the .env variable fails to load, it falls back to localhost:5000
-axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// Hardcoded live Render URL
+axios.defaults.baseURL = 'https://job-portal-api-ur8u.onrender.com';
 
 import Login from './pages/Login';
 import JobBoard from './pages/JobBoard';
@@ -47,7 +46,6 @@ function App() {
           <Route path="/post-job" element={<ProtectedRoute><PostJob /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
 
-          {/* Catch-all route for 404 */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
