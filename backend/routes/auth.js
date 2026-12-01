@@ -7,14 +7,14 @@ const User = require('../models/User');
 const sendEmail = require('../utils/sendEmail');
 const router = express.Router();
 
-// RATE LIMITER: Max 5 attempts per 15 minutes for security
+// RATE LIMITER: Temporarily increased to 100 for live testing
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, 
-  max: 5, 
+  max: 100, // <--- CHANGED TO 100 FOR TESTING
   message: { error: 'Too many attempts. Please try again after 15 minutes.' }
 });
 
-// POST: Register (Sends initial OTP for account verification)
+// POST: Register (Sends OTP)
 router.post('/register', authLimiter, async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
@@ -88,10 +88,9 @@ router.post('/login', authLimiter, async (req, res) => {
     if (!user.isVerified) return res.status(401).json({ error: 'Please verify your email address first.' });
 
     if (await bcrypt.compare(password, user.password)) {
-      // Password is correct! Now generate a Login OTP
       const loginOtp = Math.floor(100000 + Math.random() * 900000).toString();
       user.otp = loginOtp;
-      user.otpExpires = Date.now() + 5 * 60 * 1000; // 5 minutes to enter OTP
+      user.otpExpires = Date.now() + 5 * 60 * 1000; 
       await user.save();
 
       const message = `Your JobPortal login code is: ${loginOtp}. It expires in 5 minutes.`;
@@ -99,12 +98,10 @@ router.post('/login', authLimiter, async (req, res) => {
                       <h2>Login Verification</h2>
                       <p>Please enter the following code to complete your login:</p>
                       <h1 style="letter-spacing: 5px; color: #4F46E5;">${loginOtp}</h1>
-                      <p>If you did not request this, please secure your account immediately.</p>
                     </div>`;
 
       await sendEmail({ email: user.email, subject: 'Your JobPortal Login Code', message, html });
       
-      // Note: We DO NOT send the JWT token yet. We ask the frontend to show the OTP screen.
       res.json({ requireOtp: true, message: 'OTP sent to your email. Please verify to log in.' });
     } else {
       res.status(401).json({ error: 'Invalid email or password.' });
@@ -125,12 +122,10 @@ router.post('/verify-login-otp', authLimiter, async (req, res) => {
       return res.status(400).json({ error: 'Invalid or expired OTP.' });
     }
 
-    // Clear OTP after successful login
     user.otp = undefined;
     user.otpExpires = undefined;
     await user.save();
 
-    // Generate Token
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '30d' });
     res.json({ token, user: { _id: user.id, name: user.name, role: user.role } });
   } catch (err) {
