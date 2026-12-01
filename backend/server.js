@@ -9,15 +9,16 @@ const app = express();
 // --- CORS CONFIGURATION FOR VERCEL ---
 const allowedOrigins = [
   'http://localhost:5173',
-  'https://your-vercel-url.vercel.app' // <-- 🚨 REPLACE THIS WITH YOUR ACTUAL VERCEL URL (No trailing slash)
+  'https://job-portal-leandre7.vercel.app' // <-- Your actual Vercel URL
 ];
 
 app.use(cors({
   origin: function (origin, callback) {
-    // Allow requests with no origin (like mobile apps, curl, or Postman)
+    // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
     
     if (allowedOrigins.indexOf(origin) === -1) {
+      console.log("❌ CORS Blocked Origin:", origin); // Helps debug in Render logs
       const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
       return callback(new Error(msg), false);
     }
