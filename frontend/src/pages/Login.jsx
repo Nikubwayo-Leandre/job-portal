@@ -6,20 +6,24 @@ import toast from 'react-hot-toast';
 
 export default function Login() {
   const [isRegister, setIsRegister] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false); // For Account Registration
-  const [isVerifyingLogin, setIsVerifyingLogin] = useState(false); // NEW: For Login 2FA
+  const [isVerifying, setIsVerifying] = useState(false); 
+  const [isVerifyingLogin, setIsVerifyingLogin] = useState(false); 
   const [formData, setFormData] = useState({ name: '', email: '', password: '', role: 'applicant' });
   const [otp, setOtp] = useState('');
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  
+  // NEW: Loading state
+  const [loading, setLoading] = useState(false);
 
-  // Handle Initial Submit (Register or Login Step 1)
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setMessage('');
+    setLoading(true); // Start loading
+    
     try {
       const url = isRegister ? '/api/auth/register' : '/api/auth/login';
       const res = await axios.post(url, formData);
@@ -28,7 +32,6 @@ export default function Login() {
         setIsVerifying(true);
         setMessage(res.data.message);
       } else {
-        // NEW: If login is successful, check if OTP is required
         if (res.data.requireOtp) {
           setIsVerifyingLogin(true);
           setMessage(res.data.message);
@@ -39,14 +42,16 @@ export default function Login() {
         }
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong.');
+      setError(err.response?.data?.error || 'Network error. The server might be waking up. Please wait 10 seconds and try again.');
+    } finally {
+      setLoading(false); // Stop loading
     }
   };
 
-  // Handle Account Verification OTP
   const handleVerifyOTP = async (e) => {
     e.preventDefault();
     setError('');
+    setLoading(true);
     try {
       const res = await axios.post('/api/auth/verify-otp', { email: formData.email, otp });
       setMessage(res.data.message);
@@ -55,13 +60,15 @@ export default function Login() {
       toast.success('Account verified! Please log in.');
     } catch (err) {
       setError(err.response?.data?.error || 'Invalid OTP.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  // NEW: Handle Login OTP Verification
   const handleVerifyLoginOTP = async (e) => {
     e.preventDefault();
     setError('');
+    setLoading(true);
     try {
       const res = await axios.post('/api/auth/verify-login-otp', { email: formData.email, otp });
       login(res.data.user, res.data.token);
@@ -69,6 +76,8 @@ export default function Login() {
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.error || 'Invalid OTP.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -112,7 +121,6 @@ export default function Login() {
             <div className="bg-green-50 text-green-600 p-3 rounded-xl text-sm font-medium border border-green-100">{message}</div>
           )}
 
-          {/* RENDER ACCOUNT VERIFICATION SCREEN */}
           {isVerifying ? (
             <form className="mt-8 space-y-5" onSubmit={handleVerifyOTP}>
               <div>
@@ -120,10 +128,11 @@ export default function Login() {
                 <input type="text" required maxLength="6" className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-center text-2xl tracking-widest font-bold" 
                   placeholder="123456" onChange={e => setOtp(e.target.value)} />
               </div>
-              <button type="submit" className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all">Verify Account</button>
+              <button type="submit" disabled={loading} className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all disabled:opacity-70">
+                {loading ? 'Verifying...' : 'Verify Account'}
+              </button>
             </form>
             
-          /* RENDER LOGIN 2FA SCREEN */
           ) : isVerifyingLogin ? (
             <form className="mt-8 space-y-5" onSubmit={handleVerifyLoginOTP}>
               <div>
@@ -131,10 +140,11 @@ export default function Login() {
                 <input type="text" required maxLength="6" className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-center text-2xl tracking-widest font-bold" 
                   placeholder="123456" onChange={e => setOtp(e.target.value)} />
               </div>
-              <button type="submit" className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all">Verify & Log In</button>
+              <button type="submit" disabled={loading} className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all disabled:opacity-70">
+                {loading ? 'Verifying...' : 'Verify & Log In'}
+              </button>
             </form>
 
-          /* RENDER STANDARD LOGIN/REGISTER FORM */
           ) : (
             <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
               {isRegister && (
@@ -174,8 +184,15 @@ export default function Login() {
                 </div>
               )}
 
-              <button type="submit" className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all">
-                {isRegister ? 'Sign Up' : 'Sign In'}
+              <button type="submit" disabled={loading} className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all disabled:opacity-70 flex justify-center items-center gap-2">
+                {loading ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    Signing In...
+                  </>
+                ) : (
+                  isRegister ? 'Sign Up' : 'Sign In'
+                )}
               </button>
             </form>
           )}
