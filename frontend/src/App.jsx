@@ -6,6 +6,8 @@ import axios from 'axios';
 
 // Hardcoded live Render URL
 axios.defaults.baseURL = 'https://job-portal-api-ur8u.onrender.com';
+// Force Axios to wait up to 60 seconds for Render to wake up
+axios.defaults.timeout = 60000;
 
 import Login from './pages/Login';
 import JobBoard from './pages/JobBoard';

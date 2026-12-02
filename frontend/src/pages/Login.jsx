@@ -14,15 +14,13 @@ export default function Login() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  
-  // NEW: Loading state
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setMessage('');
-    setLoading(true); // Start loading
+    setLoading(true); 
     
     try {
       const url = isRegister ? '/api/auth/register' : '/api/auth/login';
@@ -42,9 +40,9 @@ export default function Login() {
         }
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Network error. The server might be waking up. Please wait 10 seconds and try again.');
+      setError(err.response?.data?.error || 'Network timeout. The server might be waking up. Please wait 10 seconds and try again.');
     } finally {
-      setLoading(false); // Stop loading
+      setLoading(false); 
     }
   };
 
@@ -184,11 +182,14 @@ export default function Login() {
                 </div>
               )}
 
-              <button type="submit" disabled={loading} className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all disabled:opacity-70 flex justify-center items-center gap-2">
+              <button type="submit" disabled={loading} className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all disabled:opacity-70 flex flex-col justify-center items-center gap-1">
                 {loading ? (
                   <>
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    Signing In...
+                    <div className="flex items-center gap-2">
+                       <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                       <span>Signing In...</span>
+                    </div>
+                    <span className="text-xs font-normal opacity-80">Waking up server (takes up to 50s)</span>
                   </>
                 ) : (
                   isRegister ? 'Sign Up' : 'Sign In'
