@@ -5,7 +5,6 @@ const { protect } = require('../middleware/auth');
 const sendEmail = require('../utils/sendEmail');
 const router = express.Router();
 
-// POST: Apply for a job
 router.post('/apply', protect, async (req, res) => {
   try {
     const { jobId } = req.body;
@@ -13,65 +12,36 @@ router.post('/apply', protect, async (req, res) => {
 
     const job = await Job.findById(jobId).populate('employer', 'email name');
     if (!job) return res.status(404).json({ error: 'Job not found' });
-    if (new Date(job.deadline) < new Date()) return res.status(400).json({ error: 'The deadline for this job has passed.' });
+    if (new Date(job.deadline) < new Date()) return res.status(400).json({ error: 'The deadline has passed.' });
 
     const existingApp = await Application.findOne({ job: jobId, applicant: req.user._id });
-    if (existingApp) return res.status(400).json({ error: 'You have already applied for this job.' });
+    if (existingApp) return res.status(400).json({ error: 'You have already applied.' });
 
     const application = await Application.create({ job: jobId, applicant: req.user._id, cvUrl: req.user.cvUrl });
 
-    // Notify Employer
-    try {
-      await sendEmail({
-        email: job.employer.email,
-        subject: `New Applicant for ${job.title}`,
-        html: `<h2>New Applicant!</h2><p><strong>${req.user.name}</strong> applied for <strong>${job.title}</strong>.</p>`
-      });
-    } catch (err) { console.error(err); }
+    // 🚀 FIRE-AND-FORGET EMAILS (Doesn't block the user, isolates failures)
+    sendEmail({
+      email: job.employer.email,
+      subject: `New Applicant for ${job.title}`,
+      html: `<h2>New Applicant!</h2><p><strong>${req.user.name}</strong> applied for <strong>${job.title}</strong>.</p>`
+    }).catch(err => console.log("Employer email failed, but application succeeded."));
 
-    // Notify Applicant
-    try {
-      await sendEmail({
-        email: req.user.email,
-        subject: `Application Received - ${job.title}`,
-        html: `<h2>Application Received 🎉</h2><p>Your application for <strong>${job.title}</strong> is under review.</p>`
-      });
-    } catch (err) { console.error(err); }
+    sendEmail({
+      email: req.user.email,
+      subject: `Application Received - ${job.title}`,
+      html: `<h2>Received 🎉</h2><p>Your application for <strong>${job.title}</strong> is under review.</p>`
+    }).catch(err => console.log("Applicant receipt email failed."));
 
+    // User gets the success response INSTANTLY
     res.status(201).json({ message: 'Application submitted successfully', application });
   } catch (err) {
-    if (err.code === 11000) return res.status(400).json({ error: 'You have already applied for this job.' });
+    if (err.code === 11000) return res.status(400).json({ error: 'You have already applied.' });
     res.status(400).json({ error: err.message });
   }
 });
 
-// GET: Get applications for a specific job (Employer view)
-router.get('/job/:jobId', protect, async (req, res) => {
-  try {
-    const job = await Job.findById(req.params.jobId);
-    if (!job) return res.status(404).json({ error: 'Job not found' });
-    if (job.employer.toString() !== req.user._id.toString()) return res.status(403).json({ error: 'Access denied.' });
+// ... (Keep all your GET, PATCH, and DELETE routes exactly as they are, but do the same Fire-and-Forget for the PATCH status route)
 
-    const applications = await Application.find({ job: req.params.jobId }).populate('applicant', 'name email'); 
-    res.json(applications);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// GET: Get all applications submitted by the logged-in Applicant
-router.get('/my-applications', protect, async (req, res) => {
-  try {
-    const applications = await Application.find({ applicant: req.user._id })
-      .populate('job', 'title company description deadline')
-      .sort({ createdAt: -1 }); 
-    res.json(applications);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// PATCH: Update application status (Employer only)
 router.patch('/:id/status', protect, async (req, res) => {
   try {
     const { status, interviewDate } = req.body;
@@ -86,36 +56,15 @@ router.patch('/:id/status', protect, async (req, res) => {
     if (interviewDate) application.interviewDate = new Date(interviewDate);
     await application.save();
 
-    // Notify Applicant of Status Change
-    try {
-      let statusColor = '#4F46E5'; 
-      if (status === 'Shortlisted') statusColor = '#10B981'; 
-      if (status === 'Rejected') statusColor = '#EF4444'; 
+    // 🚀 FIRE-AND-FORGET EMAIL
+    let statusColor = status === 'Shortlisted' ? '#10B981' : status === 'Rejected' ? '#EF4444' : '#4F46E5';
+    let interviewText = interviewDate ? `<p><strong>Interview Date:</strong> ${new Date(interviewDate).toLocaleString()}</p>` : '';
 
-      let interviewText = '';
-      if (interviewDate) {
-        interviewText = `<div style="background-color: #f8fafc; padding: 15px; border-radius: 8px; margin: 20px 0;"><p><strong>Interview Date:</strong> ${new Date(interviewDate).toLocaleString()}</p></div>`;
-      }
-
-      await sendEmail({
-        email: application.applicant.email,
-        subject: `Update on your application for ${application.job.title}`,
-        html: `
-          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px;">
-            <h2 style="color: #4F46E5;">Application Status Update</h2>
-            <p>Hello <strong>${application.applicant.name}</strong>,</p>
-            <p>Your application for <strong>${application.job.title}</strong> has been updated.</p>
-            <div style="text-align: center; margin: 30px 0;">
-              <span style="background-color: ${statusColor}20; color: ${statusColor}; padding: 10px 20px; border-radius: 50px; font-weight: bold; border: 1px solid ${statusColor};">
-                ${status}
-              </span>
-            </div>
-            ${interviewText}
-            <a href="${process.env.CLIENT_URL}/dashboard" style="display:inline-block; padding: 12px 24px; background-color: #4F46E5; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">View Dashboard</a>
-          </div>
-        `
-      });
-    } catch (err) { console.error(err); }
+    sendEmail({
+      email: application.applicant.email,
+      subject: `Update on your application for ${application.job.title}`,
+      html: `<h2>Status Updated</h2><p>Status: <span style="color:${statusColor}; font-weight:bold;">${status}</span></p>${interviewText}`
+    }).catch(err => console.log("Status update email failed."));
 
     res.json(application);
   } catch (err) {
@@ -123,18 +72,32 @@ router.patch('/:id/status', protect, async (req, res) => {
   }
 });
 
-// DELETE: Withdraw an application
+// ... (Keep GET /job/:jobId, GET /my-applications, and DELETE /:id as they were)
+router.get('/job/:jobId', protect, async (req, res) => {
+  try {
+    const job = await Job.findById(req.params.jobId);
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+    if (job.employer.toString() !== req.user._id.toString()) return res.status(403).json({ error: 'Access denied.' });
+    const applications = await Application.find({ job: req.params.jobId }).populate('applicant', 'name email'); 
+    res.json(applications);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+router.get('/my-applications', protect, async (req, res) => {
+  try {
+    const applications = await Application.find({ applicant: req.user._id }).populate('job', 'title company description deadline').sort({ createdAt: -1 }); 
+    res.json(applications);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 router.delete('/:id', protect, async (req, res) => {
   try {
     const application = await Application.findById(req.params.id);
     if (!application) return res.status(404).json({ error: 'Application not found' });
     if (application.applicant.toString() !== req.user._id.toString()) return res.status(403).json({ error: 'Access denied.' });
-
     await application.deleteOne();
     res.json({ message: 'Application withdrawn successfully' });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 module.exports = router;

@@ -40,43 +40,31 @@ export default function Login() {
         }
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Network timeout. The server might be waking up. Please wait 10 seconds and try again.');
+      if (err.code === 'ECONNABORTED' || err.message.includes('timeout')) {
+        setError('Connection timed out. The server is waking up. Please wait 30 seconds and try again.');
+      } else {
+        setError(err.response?.data?.error || 'Something went wrong. Please try again.');
+      }
     } finally {
       setLoading(false); 
     }
   };
 
   const handleVerifyOTP = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
+    e.preventDefault(); setError(''); setLoading(true);
     try {
       const res = await axios.post('/api/auth/verify-otp', { email: formData.email, otp });
-      setMessage(res.data.message);
-      setIsVerifying(false);
-      setIsRegister(false);
+      setMessage(res.data.message); setIsVerifying(false); setIsRegister(false);
       toast.success('Account verified! Please log in.');
-    } catch (err) {
-      setError(err.response?.data?.error || 'Invalid OTP.');
-    } finally {
-      setLoading(false);
-    }
+    } catch (err) { setError(err.response?.data?.error || 'Invalid OTP.'); } finally { setLoading(false); }
   };
 
   const handleVerifyLoginOTP = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
+    e.preventDefault(); setError(''); setLoading(true);
     try {
       const res = await axios.post('/api/auth/verify-login-otp', { email: formData.email, otp });
-      login(res.data.user, res.data.token);
-      toast.success('Logged in successfully!');
-      navigate('/dashboard');
-    } catch (err) {
-      setError(err.response?.data?.error || 'Invalid OTP.');
-    } finally {
-      setLoading(false);
-    }
+      login(res.data.user, res.data.token); toast.success('Logged in successfully!'); navigate('/dashboard');
+    } catch (err) { setError(err.response?.data?.error || 'Invalid OTP.'); } finally { setLoading(false); }
   };
 
   return (
@@ -102,7 +90,6 @@ export default function Login() {
 
       <div className="flex-1 flex items-center justify-center p-8 sm:p-12">
         <div className="w-full max-w-md space-y-8">
-          
           <div className="text-center lg:text-left">
             <h2 className="text-3xl font-extrabold text-gray-900">
               {isVerifying ? 'Verify your Email' : (isVerifyingLogin ? 'Two-Factor Authentication' : (isRegister ? 'Create an account' : 'Welcome back'))}
@@ -112,76 +99,57 @@ export default function Login() {
             </p>
           </div>
 
-          {error && (
-            <div className="bg-red-50 text-red-600 p-3 rounded-xl text-sm font-medium border border-red-100">{error}</div>
-          )}
-          {message && (
-            <div className="bg-green-50 text-green-600 p-3 rounded-xl text-sm font-medium border border-green-100">{message}</div>
-          )}
+          {error && <div className="bg-red-50 text-red-600 p-3 rounded-xl text-sm font-medium border border-red-100">{error}</div>}
+          {message && <div className="bg-green-50 text-green-600 p-3 rounded-xl text-sm font-medium border border-green-100">{message}</div>}
 
           {isVerifying ? (
             <form className="mt-8 space-y-5" onSubmit={handleVerifyOTP}>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">Verification Code</label>
-                <input type="text" required maxLength="6" className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-center text-2xl tracking-widest font-bold" 
-                  placeholder="123456" onChange={e => setOtp(e.target.value)} />
+                <input type="text" required maxLength="6" className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-center text-2xl tracking-widest font-bold" placeholder="123456" onChange={e => setOtp(e.target.value)} />
               </div>
               <button type="submit" disabled={loading} className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all disabled:opacity-70">
                 {loading ? 'Verifying...' : 'Verify Account'}
               </button>
             </form>
-            
           ) : isVerifyingLogin ? (
             <form className="mt-8 space-y-5" onSubmit={handleVerifyLoginOTP}>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">Login Code</label>
-                <input type="text" required maxLength="6" className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-center text-2xl tracking-widest font-bold" 
-                  placeholder="123456" onChange={e => setOtp(e.target.value)} />
+                <input type="text" required maxLength="6" className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-center text-2xl tracking-widest font-bold" placeholder="123456" onChange={e => setOtp(e.target.value)} />
               </div>
               <button type="submit" disabled={loading} className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all disabled:opacity-70">
                 {loading ? 'Verifying...' : 'Verify & Log In'}
               </button>
             </form>
-
           ) : (
             <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
               {isRegister && (
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
-                  <input type="text" required className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" 
-                    placeholder="John Doe" onChange={e => setFormData({...formData, name: e.target.value})} />
+                  <input type="text" required className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="John Doe" onChange={e => setFormData({...formData, name: e.target.value})} />
                 </div>
               )}
-              
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">Email address</label>
-                <input type="email" required className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" 
-                  placeholder="you@example.com" onChange={e => setFormData({...formData, email: e.target.value})} />
+                <input type="email" required className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="you@example.com" onChange={e => setFormData({...formData, email: e.target.value})} />
               </div>
-
               <div>
                 <div className="flex justify-between mb-2">
                   <label className="text-sm font-semibold text-gray-700">Password</label>
-                  {!isRegister && (
-                    <Link to="/forgot-password" className="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Forgot password?</Link>
-                  )}
+                  {!isRegister && <Link to="/forgot-password" className="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Forgot password?</Link>}
                 </div>
-                <input type="password" required className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" 
-                  placeholder="••••••••" onChange={e => setFormData({...formData, password: e.target.value})} />
+                <input type="password" required className="w-full border border-gray-300 p-3.5 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="••••••••" onChange={e => setFormData({...formData, password: e.target.value})} />
               </div>
-              
               {isRegister && (
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">I am joining as a...</label>
                   <div className="flex gap-4">
-                    <button type="button" onClick={() => setFormData({...formData, role: 'applicant'})} 
-                      className={`flex-1 py-3 rounded-xl border text-sm font-bold transition-all ${formData.role === 'applicant' ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Applicant</button>
-                    <button type="button" onClick={() => setFormData({...formData, role: 'employer'})} 
-                      className={`flex-1 py-3 rounded-xl border text-sm font-bold transition-all ${formData.role === 'employer' ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Employer</button>
+                    <button type="button" onClick={() => setFormData({...formData, role: 'applicant'})} className={`flex-1 py-3 rounded-xl border text-sm font-bold transition-all ${formData.role === 'applicant' ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Applicant</button>
+                    <button type="button" onClick={() => setFormData({...formData, role: 'employer'})} className={`flex-1 py-3 rounded-xl border text-sm font-bold transition-all ${formData.role === 'employer' ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Employer</button>
                   </div>
                 </div>
               )}
-
               <button type="submit" disabled={loading} className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold text-lg hover:bg-indigo-700 shadow-lg transition-all disabled:opacity-70 flex flex-col justify-center items-center gap-1">
                 {loading ? (
                   <>
@@ -189,7 +157,7 @@ export default function Login() {
                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                        <span>Signing In...</span>
                     </div>
-                    <span className="text-xs font-normal opacity-80">Waking up server (takes up to 50s)</span>
+                    <span className="text-xs font-normal opacity-80">Connecting to server...</span>
                   </>
                 ) : (
                   isRegister ? 'Sign Up' : 'Sign In'
