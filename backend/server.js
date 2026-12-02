@@ -6,6 +6,9 @@ require('dotenv').config();
 
 const app = express();
 
+// --- TRUST PROXY (Required for Render) ---
+app.set('trust proxy', 1);
+
 // --- CORS CONFIGURATION FOR VERCEL ---
 const allowedOrigins = [
   'http://localhost:5173',
@@ -32,7 +35,7 @@ app.use(cors({
 // Middleware
 app.use(express.json());
 
-// Make the uploads folder publicly accessible (Just in case)
+// Make the uploads folder publicly accessible
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Connect to MongoDB
