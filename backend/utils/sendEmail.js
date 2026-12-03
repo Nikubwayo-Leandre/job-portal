@@ -7,8 +7,8 @@ const transporter = nodemailer.createTransport({
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
-  pool: true, // Reuse connections for faster emails
-  maxConnections: 5, // Max 5 simultaneous emails (Gmail limit)
+  pool: true, 
+  maxConnections: 5, 
   maxMessages: 100,
   connectionTimeout: 10000,
   greetingTimeout: 10000,
@@ -21,13 +21,11 @@ const sendEmail = async (options) => {
       from: `JobPortal <${process.env.EMAIL_USER}>`,
       to: options.email,
       subject: options.subject,
-      text: options.message,
       html: options.html,
     };
     await transporter.sendMail(mailOptions);
     return { success: true };
   } catch (error) {
-    // If email fails, log it but DO NOT crash the server
     console.error(`❌ Email failed to send to ${options.email}:`, error.message);
     return { success: false, error: error.message };
   }

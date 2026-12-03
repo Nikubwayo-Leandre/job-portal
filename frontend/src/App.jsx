@@ -4,10 +4,9 @@ import { useContext } from 'react';
 import { Toaster } from 'react-hot-toast';
 import axios from 'axios';
 
-// Hardcoded live Render URL
-axios.defaults.baseURL = 'https://job-portal-api-ur8u.onrender.com';
-// Force Axios to wait up to 60 seconds for Render to wake up
-axios.defaults.timeout = 60000;
+// Uses Vite environment variable, falls back to localhost for local dev
+axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+axios.defaults.timeout = 120000; // 2 minutes timeout for Render cold starts
 
 import Login from './pages/Login';
 import JobBoard from './pages/JobBoard';
@@ -35,19 +34,16 @@ function App() {
           error: { style: { background: '#EF4444' } }
         }} 
       />
-      
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password/:token" element={<ResetPassword />} />
-          
           <Route path="/dashboard" element={<ProtectedRoute><JobBoard /></ProtectedRoute>} />
           <Route path="/job/:id" element={<ProtectedRoute><JobDetail /></ProtectedRoute>} />
           <Route path="/post-job" element={<ProtectedRoute><PostJob /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

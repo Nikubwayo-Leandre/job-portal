@@ -7,7 +7,7 @@ const User = require('../models/User');
 const sendEmail = require('../utils/sendEmail');
 const router = express.Router();
 
-// Rate Limiter (Max 100 for testing, change to 5 for production)
+// Rate Limiter (Set to 100 for testing, change to 5 for final submission)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, 
   max: 100, 
@@ -17,7 +17,6 @@ const authLimiter = rateLimit({
 router.post('/register', authLimiter, async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
-    
     const existingUser = await User.findOne({ email });
     if (existingUser) return res.status(400).json({ error: 'An account with this email already exists.' });
 
@@ -25,15 +24,15 @@ router.post('/register', authLimiter, async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpires = Date.now() + 10 * 60 * 1000;
+    const otpExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
 
     const user = await User.create({ name, email, password: hashedPassword, role, otp, otpExpires, isVerified: false });
 
-    const html = `<div style="text-align: center;"><h2>Welcome to JobPortal!</h2><p>Your verification code is:</p><h1 style="color: #4F46E5;">${otp}</h1></div>`;
+    const html = `<div style="text-align: center; font-family: sans-serif;"><h2>Welcome to JobPortal!</h2><p>Your verification code is:</p><h1 style="color: #4F46E5; letter-spacing: 5px;">${otp}</h1></div>`;
     const emailResult = await sendEmail({ email: user.email, subject: 'Verify your JobPortal Account', html });
 
     if (!emailResult.success) {
-      await user.deleteOne(); // Rollback if email fails
+      await user.deleteOne(); 
       return res.status(500).json({ error: 'Email could not be sent. Please check your email address and try again.' });
     }
 
@@ -77,7 +76,7 @@ router.post('/login', authLimiter, async (req, res) => {
       user.otpExpires = Date.now() + 5 * 60 * 1000; 
       await user.save();
 
-      const html = `<div style="text-align: center;"><h2>Login Verification</h2><p>Your code:</p><h1 style="color: #4F46E5;">${loginOtp}</h1></div>`;
+      const html = `<div style="text-align: center; font-family: sans-serif;"><h2>Login Verification</h2><p>Your code:</p><h1 style="color: #4F46E5; letter-spacing: 5px;">${loginOtp}</h1></div>`;
       const emailResult = await sendEmail({ email: user.email, subject: 'Your JobPortal Login Code', html });
 
       if (!emailResult.success) {
@@ -112,7 +111,7 @@ router.post('/verify-login-otp', authLimiter, async (req, res) => {
   }
 });
 
-// ... (Include your forgot-password and reset-password routes exactly as they were)
+// ... (Keep your forgot-password and reset-password routes exactly as they were)
 router.post('/forgot-password', async (req, res) => {
   try {
     const { email } = req.body;
