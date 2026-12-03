@@ -4,9 +4,9 @@ import { useContext } from 'react';
 import { Toaster } from 'react-hot-toast';
 import axios from 'axios';
 
-// Uses Vite environment variable, falls back to localhost for local dev
-axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-axios.defaults.timeout = 120000; // 2 minutes timeout for Render cold starts
+// Hardcoded Live Render URL
+axios.defaults.baseURL = 'https://job-portal-api-2i49.onrender.com';
+axios.defaults.timeout = 120000; // 2 minutes timeout to handle Render cold starts
 
 import Login from './pages/Login';
 import JobBoard from './pages/JobBoard';

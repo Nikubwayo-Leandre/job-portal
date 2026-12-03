@@ -1,6 +1,5 @@
 const nodemailer = require('nodemailer');
 
-// Create the transporter ONCE with connection pooling
 const transporter = nodemailer.createTransport({
   service: 'Gmail',
   auth: {
@@ -10,7 +9,7 @@ const transporter = nodemailer.createTransport({
   pool: true, 
   maxConnections: 5, 
   maxMessages: 100,
-  connectionTimeout: 10000,
+  connectionTimeout: 10000, // 10 seconds
   greetingTimeout: 10000,
   socketTimeout: 15000,
 });

@@ -6,22 +6,43 @@ require('dotenv').config();
 
 const app = express();
 
-// Trust proxy for Render
+// --- TRUST PROXY (Required for Render) ---
 app.set('trust proxy', 1);
 
-// CORS configuration - allows requests from any origin for clean deployment
-// (You can restrict this to your specific Vercel URL later if needed)
+// --- GLOBAL TIMEOUT MIDDLEWARE ---
+// Returns a clean error if Render takes too long to wake up
+app.use((req, res, next) => {
+  res.setTimeout(25000, () => {
+    console.log('⏰ Request Timeout:', req.path);
+    return res.status(408).json({ error: 'Request timeout. The server is waking up. Please try again.' });
+  });
+  next();
+});
+
+// --- CORS CONFIGURATION ---
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://job-portal-gold-seven.vercel.app' // Your NEW Vercel URL
+];
+
 app.use(cors({
-  origin: true,
+  origin: function (origin, callback) {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) === -1) {
+      console.log("❌ CORS Blocked Origin:", origin);
+      return callback(new Error('CORS policy does not allow this origin.'), false);
+    }
+    return callback(null, true);
+  },
   credentials: true
 }));
 
 app.use(express.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Connect to MongoDB with connection pooling for high concurrency
+// Connect to MongoDB with Connection Pooling (Handles many users)
 mongoose.connect(process.env.MONGO_URI, {
-  maxPoolSize: 100, 
+  maxPoolSize: 100,
   serverSelectionTimeoutMS: 5000,
 })
   .then(() => console.log('✅ MongoDB Connected Successfully (Pool Size: 100)'))
