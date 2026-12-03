@@ -15,13 +15,13 @@ export default function Login() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
-  const [testEmailUrl, setTestEmailUrl] = useState(''); // NEW STATE
+  const [testEmailUrl, setTestEmailUrl] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setMessage('');
-    setTestEmailUrl(''); // Reset
+    setTestEmailUrl('');
     setLoading(true); 
     
     try {
@@ -45,16 +45,17 @@ export default function Login() {
       }
     } catch (err) {
       if (err.code === 'ECONNABORTED' || err.message.includes('timeout')) {
-        setError('Connection timed out. The server is waking up. Please wait 30 seconds and try again.');
+        setError('The server is waking up. Please wait 30 seconds and try again.');
       } else {
-        setError(err.response?.data?.error || 'Something went wrong. Please try again.');
+        // CHANGE: Show the ACTUAL error from the backend
+        const backendError = err.response?.data?.details || err.response?.data?.error || err.message || 'Something went wrong.';
+        setError(`Error: ${backendError}`);
       }
     } finally {
       setLoading(false); 
     }
   };
 
-  // ... (Keep your verifyOTP and verifyLoginOTP functions)
   const handleVerifyOTP = async (e) => {
     e.preventDefault(); setError(''); setLoading(true);
     try {
@@ -107,7 +108,6 @@ export default function Login() {
           {error && <div className="bg-red-50 text-red-600 p-3 rounded-xl text-sm font-medium border border-red-100">{error}</div>}
           {message && <div className="bg-green-50 text-green-600 p-3 rounded-xl text-sm font-medium border border-green-100">{message}</div>}
           
-          {/* TEST EMAIL LINK */}
           {testEmailUrl && (
             <div className="bg-blue-50 text-blue-700 p-4 rounded-xl text-sm font-medium border border-blue-200 mt-2">
               <p className="mb-2">Gmail is blocked on this server. We used a test email instead.</p>
