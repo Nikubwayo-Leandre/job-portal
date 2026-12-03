@@ -1,28 +1,22 @@
-const nodemailer = require('nodemailer');
-
-const transporter = nodemailer.createTransport({
-  service: 'Gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-  pool: true, 
-  maxConnections: 5, 
-  maxMessages: 100,
-  connectionTimeout: 10000, // 10 seconds
-  greetingTimeout: 10000,
-  socketTimeout: 15000,
-});
+const { Resend } = require('resend');
 
 const sendEmail = async (options) => {
   try {
-    const mailOptions = {
-      from: `JobPortal <${process.env.EMAIL_USER}>`,
+    const resend = new Resend(process.env.RESEND_API_KEY);
+
+    const data = await resend.emails.send({
+      from: 'JobPortal <onboarding@resend.dev>', // Use this for testing
       to: options.email,
       subject: options.subject,
       html: options.html,
-    };
-    await transporter.sendMail(mailOptions);
+    });
+
+    if (data.error) {
+      console.error("❌ Resend Error:", data.error.message);
+      return { success: false, error: data.error.message };
+    }
+
+    console.log(`✅ Email sent via Resend to ${options.email}`);
     return { success: true };
   } catch (error) {
     console.error(`❌ Email failed to send to ${options.email}:`, error.message);

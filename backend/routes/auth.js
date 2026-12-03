@@ -3,67 +3,9 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
-const nodemailer = require('nodemailer');
 const User = require('../models/User');
+const sendEmail = require('../utils/sendEmail');
 const router = express.Router();
-
-// Setup the Transporters
-let gmailTransporter = null;
-let testTransporter = null;
-
-// Attempt to setup Gmail
-if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-  gmailTransporter = nodemailer.createTransport({
-    service: 'Gmail',
-    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-  });
-}
-
-// Function to send email with a fallback to Ethereal for testing
-const sendEmailSafe = async (to, subject, html) => {
-  // 1. Try Gmail first
-  if (gmailTransporter) {
-    try {
-      await gmailTransporter.sendMail({
-        from: `JobPortal <${process.env.EMAIL_USER}>`,
-        to, subject, html
-      });
-      console.log(`✅ Email sent via Gmail to ${to}`);
-      return { success: true };
-    } catch (error) {
-      console.log(`⚠️ Gmail failed. Falling back to test email. Reason: ${error.message}`);
-    }
-  }
-
-  // 2. Fallback to Ethereal (Test Email)
-  try {
-    if (!testTransporter) {
-      const testAccount = await nodemailer.createTestAccount();
-      testTransporter = nodemailer.createTransport({
-        host: 'smtp.ethereal.email',
-        port: 587,
-        secure: false,
-        auth: { user: testAccount.user, pass: testAccount.pass },
-      });
-      console.log("Created new Ethereal Test Account.");
-    }
-
-    const info = await testTransporter.sendMail({
-      from: '"JobPortal Test" <test@ethereal.email>',
-      to, subject, html,
-    });
-
-    const previewUrl = nodemailer.getTestMessageUrl(info);
-    console.log(`📧 TEST EMAIL SENT TO ${to}`);
-    console.log(`🔗 VIEW EMAIL HERE: ${previewUrl}`);
-    
-    // We attach the preview URL to the response so the frontend can show it
-    return { success: true, isTest: true, previewUrl };
-  } catch (fallbackError) {
-    console.error("❌ Both Gmail and Fallback Email failed:", fallbackError);
-    return { success: false, error: "Could not send email." };
-  }
-};
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, 
@@ -86,14 +28,14 @@ router.post('/register', authLimiter, async (req, res) => {
     const user = await User.create({ name, email, password: hashedPassword, role, otp, otpExpires, isVerified: false });
 
     const html = `<div style="text-align: center; font-family: sans-serif;"><h2>Welcome to JobPortal!</h2><p>Your verification code is:</p><h1 style="color: #4F46E5; letter-spacing: 5px;">${otp}</h1></div>`;
-    const emailResult = await sendEmailSafe(user.email, 'Verify your JobPortal Account', html);
+    const emailResult = await sendEmail({ email: user.email, subject: 'Verify your JobPortal Account', html });
 
     if (!emailResult.success) {
       await user.deleteOne(); 
       return res.status(500).json({ error: 'Email could not be sent. Please try again.' });
     }
 
-    res.status(201).json({ message: 'Registration successful. Please check your email for the OTP.', testPreviewUrl: emailResult.previewUrl });
+    res.status(201).json({ message: 'Registration successful. Please check your email for the OTP.' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -114,17 +56,13 @@ router.post('/login', authLimiter, async (req, res) => {
       await user.save();
 
       const html = `<div style="text-align: center; font-family: sans-serif;"><h2>Login Verification</h2><p>Your code:</p><h1 style="color: #4F46E5; letter-spacing: 5px;">${loginOtp}</h1></div>`;
-      const emailResult = await sendEmailSafe(user.email, 'Your JobPortal Login Code', html);
+      const emailResult = await sendEmail({ email: user.email, subject: 'Your JobPortal Login Code', html });
 
       if (!emailResult.success) {
         return res.status(500).json({ error: 'Could not send OTP email. Please try again later.' });
       }
       
-      res.json({ 
-        requireOtp: true, 
-        message: 'OTP sent to your email. Please verify to log in.',
-        testPreviewUrl: emailResult.previewUrl 
-      });
+      res.json({ requireOtp: true, message: 'OTP sent to your email. Please verify to log in.' });
     } else {
       res.status(401).json({ error: 'Invalid email or password.' });
     }
@@ -133,7 +71,6 @@ router.post('/login', authLimiter, async (req, res) => {
   }
 });
 
-// ... (Keep your verify-otp, verify-login-otp, forgot-password, reset-password routes here)
 router.post('/verify-otp', async (req, res) => {
   try {
     const { email, otp } = req.body;
@@ -179,7 +116,7 @@ router.post('/forgot-password', async (req, res) => {
 
     const resetUrl = `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
     const html = `<div><h2>Password Reset</h2><a href="${resetUrl}">Reset Password</a></div>`;
-    const emailResult = await sendEmailSafe(user.email, 'Password Reset Request', html);
+    const emailResult = await sendEmail({ email: user.email, subject: 'Password Reset Request', html });
 
     if (!emailResult.success) {
       user.resetPasswordToken = undefined;
@@ -187,7 +124,7 @@ router.post('/forgot-password', async (req, res) => {
       await user.save();
       return res.status(500).json({ error: 'Email could not be sent.' });
     }
-    res.json({ message: 'Password reset link sent to your email.', testPreviewUrl: emailResult.previewUrl });
+    res.json({ message: 'Password reset link sent to your email.' });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 

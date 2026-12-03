@@ -15,13 +15,11 @@ export default function Login() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
-  const [testEmailUrl, setTestEmailUrl] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setMessage('');
-    setTestEmailUrl('');
     setLoading(true); 
     
     try {
@@ -31,12 +29,10 @@ export default function Login() {
       if (isRegister) {
         setIsVerifying(true);
         setMessage(res.data.message);
-        if (res.data.testPreviewUrl) setTestEmailUrl(res.data.testPreviewUrl);
       } else {
         if (res.data.requireOtp) {
           setIsVerifyingLogin(true);
           setMessage(res.data.message);
-          if (res.data.testPreviewUrl) setTestEmailUrl(res.data.testPreviewUrl);
           toast.success('OTP sent! Check your email.');
         } else {
           login(res.data.user, res.data.token);
@@ -44,18 +40,20 @@ export default function Login() {
         }
       }
     } catch (err) {
-      if (err.code === 'ECONNABORTED' || err.message.includes('timeout')) {
-        setError('The server is waking up. Please wait 30 seconds and try again.');
+      // Show clear error messages
+      if (err.response?.data?.error) {
+        setError(err.response.data.error);
+      } else if (err.code === 'ECONNABORTED' || err.message.includes('timeout')) {
+        setError('The server is taking too long to respond. It is likely waking up from sleep. Please wait 1 minute and try again.');
       } else {
-        // CHANGE: Show the ACTUAL error from the backend
-        const backendError = err.response?.data?.details || err.response?.data?.error || err.message || 'Something went wrong.';
-        setError(`Error: ${backendError}`);
+        setError('Could not connect to the server. Please try again.');
       }
     } finally {
       setLoading(false); 
     }
   };
 
+  // ... (Keep verify OTP functions exactly the same)
   const handleVerifyOTP = async (e) => {
     e.preventDefault(); setError(''); setLoading(true);
     try {
@@ -107,15 +105,6 @@ export default function Login() {
 
           {error && <div className="bg-red-50 text-red-600 p-3 rounded-xl text-sm font-medium border border-red-100">{error}</div>}
           {message && <div className="bg-green-50 text-green-600 p-3 rounded-xl text-sm font-medium border border-green-100">{message}</div>}
-          
-          {testEmailUrl && (
-            <div className="bg-blue-50 text-blue-700 p-4 rounded-xl text-sm font-medium border border-blue-200 mt-2">
-              <p className="mb-2">Gmail is blocked on this server. We used a test email instead.</p>
-              <a href={testEmailUrl} target="_blank" rel="noreferrer" className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 inline-block">
-                Click Here to View Your OTP
-              </a>
-            </div>
-          )}
 
           {isVerifying ? (
             <form className="mt-8 space-y-5" onSubmit={handleVerifyOTP}>
@@ -184,7 +173,7 @@ export default function Login() {
           <div className="text-center mt-6">
             <p className="text-sm text-gray-600">
               {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
-              <button onClick={() => { setIsRegister(!isRegister); setIsVerifying(false); setIsVerifyingLogin(false); setError(''); setMessage(''); setTestEmailUrl(''); }} className="text-indigo-600 font-bold hover:text-indigo-800 ml-1">
+              <button onClick={() => { setIsRegister(!isRegister); setIsVerifying(false); setIsVerifyingLogin(false); setError(''); setMessage(''); }} className="text-indigo-600 font-bold hover:text-indigo-800 ml-1">
                 {isRegister ? 'Log in' : 'Sign up for free'}
               </button>
             </p>
