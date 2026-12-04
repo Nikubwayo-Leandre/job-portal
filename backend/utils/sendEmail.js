@@ -1,37 +1,38 @@
-const { Resend } = require('resend');
-
 const sendEmail = async (options) => {
   try {
-    // Ensure the API key exists
-    if (!process.env.RESEND_API_KEY) {
-      console.error("❌ RESEND_API_KEY is missing from environment variables.");
+    const apiKey = process.env.BREVO_API_KEY;
+    const senderEmail = 'nikubwayojimmy@gmail.com'; // Your verified Gmail
+
+    if (!apiKey) {
+      console.error("❌ BREVO_API_KEY is missing.");
       return { success: false, error: "Email service not configured." };
     }
 
-    const resend = new Resend(process.env.RESEND_API_KEY);
-
-    // Send the email
-    const data = await resend.emails.send({
-      // 🚨 IMPORTANT: Use your actual Gmail address here.
-      // You must verify this email in your Resend Dashboard (Domains -> Add Email)
-      // otherwise Resend will reject it.
-      from: 'JobPortal <nikubwayojimmy@gmail.com>', 
-      to: options.email,
-      subject: options.subject,
-      html: options.html,
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'accept': 'application/json',
+        'api-key': apiKey,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'JobPortal', email: senderEmail },
+        to: [{ email: options.email }],
+        subject: options.subject,
+        htmlContent: options.html,
+      }),
     });
 
-    // Check for API errors
-    if (data.error) {
-      console.error("❌ Resend Error:", data.error.message);
-      return { success: false, error: data.error.message };
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error("❌ Brevo Error:", errorData);
+      return { success: false, error: errorData.message || 'Email failed' };
     }
 
-    console.log(`✅ Email successfully sent to ${options.email}`);
+    console.log(`✅ Email sent via Brevo to ${options.email}`);
     return { success: true };
-
   } catch (error) {
-    console.error(`❌ Email failed to send to ${options.email}:`, error.message);
+    console.error(`❌ Email failed:`, error.message);
     return { success: false, error: error.message };
   }
 };
