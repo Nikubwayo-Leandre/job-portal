@@ -1,7 +1,7 @@
 const sendEmail = async (options) => {
   try {
     const apiKey = process.env.BREVO_API_KEY;
-    const senderEmail = 'nikubwayojimmy@gmail.com'; // Your verified Gmail
+    const senderEmail = 'nikubwayojimmy@gmail.com'; // Must be verified in Brevo
 
     if (!apiKey) {
       console.error("❌ BREVO_API_KEY is missing.");
@@ -12,7 +12,7 @@ const sendEmail = async (options) => {
       method: 'POST',
       headers: {
         'accept': 'application/json',
-        'api-key': apiKey,
+        'api-key': apiKey, // Header must be lowercase 'api-key'
         'content-type': 'application/json',
       },
       body: JSON.stringify({
@@ -25,7 +25,7 @@ const sendEmail = async (options) => {
 
     if (!response.ok) {
       const errorData = await response.json();
-      console.error("❌ Brevo Error:", errorData);
+      console.error("❌ Brevo Error:", errorData); // Check Render logs for this
       return { success: false, error: errorData.message || 'Email failed' };
     }
 
